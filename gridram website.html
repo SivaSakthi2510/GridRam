@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GRIDRAM – Smart Meter Theft & Appliance Monitoring</title>
+<meta name="claude:search" content="GRIDRAM is a smart electricity meter dashboard. You enter your appliances and quantities, switch them on or off, and see daily, weekly and monthly usage graphs, theft detection alerts, per-appliance consumption, usage history, a bill report and the mathematics behind it, including Ramanujan’s series, integer partitions and Ramanujan sums. Looks like a smart-meter or energy monitoring app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{--bg:#eaf0ef;--card:#fff;--ink:#14231f;--mute:#5b6b66;--line:#d3dedb;--acc:#1b5fd1;--acc2:#0e9f6e;--bad:#d4283d;--warn:#c98a0a;--bar:#1b5fd1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1917;--card:#172522;--ink:#e6f0ed;--mute:#93a7a1;--line:#27403a;--acc:#6aa0ff;--acc2:#3ddc9b;--bad:#ff6b7d;--warn:#f0b43a;--bar:#6aa0ff}}
+:root[data-theme="dark"]{--bg:#0f1917;--card:#172522;--ink:#e6f0ed;--mute:#93a7a1;--line:#27403a;--acc:#6aa0ff;--acc2:#3ddc9b;--bad:#ff6b7d;--warn:#f0b43a;--bar:#6aa0ff}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0 0 .5rem;line-height:1.2}
+h1{font-size:clamp(1.6rem,4vw,2.4rem)}h2{font-size:1.4rem}h3{font-size:1.05rem}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--ink);color:var(--bg);padding:1.2rem .8rem;position:sticky;top:0;height:100vh;overflow:auto}
+nav b{font:700 1.15rem Sora,sans-serif;display:block;padding:.2rem .6rem 1rem}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:.6rem .7rem;border-radius:8px;font:inherit;cursor:pointer;opacity:.8}
+nav button:hover{opacity:1}nav button.on{background:var(--acc);color:#fff;opacity:1}
+nav button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+main{padding:1.5rem;max-width:1000px;width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.1rem;margin-bottom:1rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.big{font:700 1.9rem Sora,sans-serif}.mute{color:var(--mute);font-size:.9rem}
+.alert{border-left:6px solid var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.ok{border-left:6px solid var(--acc2)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+button.b{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:.55rem 1rem;font:inherit;cursor:pointer}
+button.b.g{background:none;color:var(--ink);border:1px solid var(--line)}
+.sw{width:56px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc2)}.sw.on::after{left:29px}
+form{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end}
+label{display:grid;gap:.25rem;font-size:.9rem;color:var(--mute)}
+input{font:inherit;padding:.55rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.tabs{display:flex;gap:.5rem;margin-bottom:.8rem}
+svg text{fill:var(--mute);font:11px "IBM Plex Sans",sans-serif}
+.pill{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:.85rem;background:var(--line)}
+code{background:var(--bg);padding:.1rem .35rem;border-radius:4px}
+section[hidden]{display:none}
+@media (max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;overflow-x:auto;padding:.5rem}nav b{display:none}nav button{white-space:nowrap;width:auto}}
+@media print{nav,.noprint{display:none}.app{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Main"><b>⚡ GRIDRAM</b></nav>
+<main>
+<section id="home"></section>
+<section id="setup" hidden></section>
+<section id="usage" hidden></section>
+<section id="appl" hidden></section>
+<section id="theft" hidden></section>
+<section id="hist" hidden></section>
+<section id="report" hidden></section>
+<section id="ram" hidden></section>
+<section id="maths" hidden></section>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const PRE={'Ceiling fan':75,'LED bulb':9,'Refrigerator':150,'Air conditioner':1500,'Television':100,'Washing machine':500,'Water heater':2000,'Laptop':65,'Mixer grinder':500,'Water pump':750};
+let apps=[{n:'Ceiling fan',q:4,w:75,h:10,on:true},{n:'LED bulb',q:8,w:9,h:6,on:true},{n:'Refrigerator',q:1,w:150,h:24,on:true},{n:'Air conditioner',q:1,w:1500,h:6,on:true}];
+let hist=[],bypass=false,range='day',tab='home';
+const rnd=i=>{let x=Math.sin(i*127.1)*43758.5453;return x-Math.floor(x)};
+const now=()=>new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const log=m=>hist.unshift({t:now(),m});
+const kw=()=>apps.reduce((s,a)=>s+(a.on?a.q*a.w:0),0)/1000;
+const dayKwh=a=>a.on?a.q*a.w*a.h/1000:0;
+const total=()=>apps.reduce((s,a)=>s+dayKwh(a),0);
+const HID=0.8,HIDH=12;/* hidden bypass load: 0.8 kW, 12 h/day */
+const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:1});
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const SLAB=[[100,3],[100,5],[300,7],[1e9,9]];
+function bill(u){let c=0,r=u;for(const[s,p]of SLAB){const x=Math.min(r,s);c+=x*p;r-=x;if(r<=0)break}return c}
+function hourly(){const w=[...Array(24)].map((_,h)=>0.5+(h>=6&&h<=9?1:0)+(h>=18&&h<=23?1.8:0)+rnd(h+3)*.4);const s=w.reduce((a,b)=>a+b);return w.map(x=>x/s*total())}
+function series(n){return[...Array(n)].map((_,i)=>total()*(0.9+0.2*rnd(i+11))*(i%7>=5?1.1:1))}
+function supplied(n){const m=series(n);return m.map((v,i)=>v+(bypass&&i>=n-8?HID*HIDH:0)+total()*0.02*rnd(i+50))}
+function stats(a){const m=a.reduce((s,x)=>s+x,0)/a.length;const sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length);return[m,sd]}
+function theft(){const n=30,me=series(n),su=supplied(n),res=su.map((v,i)=>v-me[i]);const[m,sd]=stats(res.slice(0,n-8));const z=sd?(res[n-1]-m)/sd:0;
+const loss=su.reduce((s,x)=>s+x,0)>0?(su.reduce((s,x)=>s+x,0)-me.reduce((s,x)=>s+x,0))/su.reduce((s,x)=>s+x,0)*100:0;return{z,loss,flag:loss>8||z>3,me,su,res}}
+function bars(d,lab,unit,step){const W=640,H=230,p=28,bw=(W-p*2)/d.length,mx=Math.max(...d,.1);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Usage in ${unit}">`;
+d.forEach((v,i)=>{const h=(H-60)*v/mx;s+=`<rect x="${p+i*bw+1}" y="${H-30-h}" width="${bw-2}" height="${h}" rx="2" fill="var(--bar)"><title>${lab[i]}: ${v.toFixed(2)} ${unit}</title></rect>`;if(i%step==0)s+=`<text x="${p+i*bw}" y="${H-12}">${lab[i]}</text>`});
+return s+`<text x="2" y="14">max ${mx.toFixed(1)} ${unit}</text></svg>`}
+function toggleApp(i){apps[i].on=!apps[i].on;log(`${apps[i].n} ×${apps[i].q} switched ${apps[i].on?'ON':'OFF'}`);render()}
+function del(i){log(`Removed ${apps[i].n}`);apps.splice(i,1);render()}
+function add(e){e.preventDefault();const f=e.target;const n=f.n.value.trim();if(!n)return;apps.push({n,q:+f.q.value||1,w:+f.w.value||0,h:+f.h.value||0,on:true});log(`Added ${n} ×${f.q.value}`);render();go('appl')}
+function go(t){tab=t;render()}
+const TABS=[['home','Home'],['setup','My appliances'],['usage','Usage graphs'],['appl','Appliance control'],['theft','Theft alerts'],['hist','Usage history'],['report','Report'],['ram','Ramanujan tools'],['maths','Mathematics']];
+
+/* RAMANUJAN TOOLS */
+let mw=null,man=null;
+function splits(W,tol){const U=apps.filter(a=>a.on&&a.q>0&&a.w>0);const res=[];let nodes=0,best=null,over=false;
+function rec(i,sum,pick){if(++nodes>300000){over=true;return}
+if(i==U.length){const d=Math.abs(sum-W);if(!best||d<best.d)best={d,sum,pick:pick.slice()};if(d<=tol&&res.length<500)res.push({sum,pick:pick.slice()});return}
+for(let c=0;c<=U[i].q;c++){if(sum+c*U[i].w>W+tol)break;pick.push(c);rec(i+1,sum+c*U[i].w,pick);pick.pop();if(over)return}}
+rec(0,0,[]);return{U,res,best,over}}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const cq=(q,n)=>{let s=0;for(let a=1;a<=q;a++)if(gcd(a,q)==1)s+=Math.cos(2*Math.PI*a*n/q);return s};
+function cycles(x){const N=x.length,m=x.reduce((s,v)=>s+v,0)/N,y=x.map(v=>v-m),ey=Math.sqrt(y.reduce((s,v)=>s+v*v,0));const out=[];
+for(let q=2;q<=14;q++){let best=0;for(let sh=0;sh<q;sh++){const c=y.map((_,n)=>cq(q,n-sh));const ec=Math.sqrt(c.reduce((s,v)=>s+v*v,0));let d=0;y.forEach((v,n)=>d+=v*c[n]);const r=ey&&ec?Math.abs(d)/(ey*ec):0;if(r>best)best=r}out.push([q,best])}return out}
+function pickTxt(U,pick){const t=U.map((a,i)=>pick[i]?`${a.n.replace(/</g,'&lt;')} × ${pick[i]} (${pick[i]*a.w} W)`:'').filter(Boolean);return t.length?t.join(' + '):'nothing running'}
+
+function render(){
+document.querySelector('nav').innerHTML='<b>⚡ GRIDRAM</b>'+TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+TABS.forEach(([k])=>$('#'+k).hidden=k!=tab);
+const T=theft(),tot=total(),mo=tot*30,pct=Math.min(kw()/5,1);
+if(T.flag&&!hist.some(h=>h.m.startsWith('THEFT')&&h.k==bypass)){if(bypass){hist.unshift({t:now(),m:`THEFT ALERT: ${T.loss.toFixed(1)}% of supplied energy is unmetered`,k:true})}}
+/* HOME */
+$('#home').innerHTML=`<h1>GRIDRAM</h1><p class="mute">Smart meter theft and appliance monitoring system</p>
+${T.flag?`<div class="card alert"><h3>Theft alert</h3>${T.loss.toFixed(1)}% of the energy supplied to this meter is not reaching your appliances. <button class="b g" onclick="go('theft')">See details</button></div>`:`<div class="card ok"><h3>No theft detected</h3>Metered energy matches supplied energy.</div>`}
+<div class="grid"><div class="card" style="text-align:center"><svg viewBox="0 0 200 150" width="200" role="img" aria-label="Current load ${kw().toFixed(2)} kilowatts"><circle cx="100" cy="100" r="70" fill="none" stroke="var(--line)" stroke-width="16" stroke-dasharray="330 440" transform="rotate(135 100 100)" stroke-linecap="round"/><circle cx="100" cy="100" r="70" fill="none" stroke="var(--acc)" stroke-width="16" stroke-dasharray="${330*pct} 900" transform="rotate(135 100 100)" stroke-linecap="round"/><text x="100" y="105" text-anchor="middle" style="font:700 28px Sora,sans-serif;fill:var(--ink)">${kw().toFixed(2)}</text><text x="100" y="125" text-anchor="middle">kW right now</text></svg></div>
+<div class="card"><div class="mute">Today</div><div class="big">${fmt(tot)} kWh</div><div class="mute">${rs(bill(tot*30)/30)} estimated</div></div>
+<div class="card"><div class="mute">This month (projected)</div><div class="big">${fmt(mo)} kWh</div><div class="mute">${rs(bill(mo))} bill</div></div>
+<div class="card"><div class="mute">Appliances on</div><div class="big">${apps.filter(a=>a.on).length} / ${apps.length}</div><div class="mute">${apps.reduce((s,a)=>s+a.q,0)} units in total</div></div></div>
+<div class="card"><h3>What you can do here</h3><p>Add your appliances and quantities, switch them on or off, watch daily, weekly and monthly usage, and get alerted if power is being stolen before it reaches your meter.</p><button class="b" onclick="go('setup')">Add appliances</button></div>`;
+/* SETUP */
+$('#setup').innerHTML=`<h2>My appliances</h2><div class="card"><p class="mute">Tell us how many appliances you have, what they are called and how many of each. Pick a name from the list to fill in the watts.</p>
+<form onsubmit="add(event)"><label>Name<input name="n" list="pl" required oninput="this.form.w.value=PRE[this.value]||this.form.w.value"><datalist id="pl">${Object.keys(PRE).map(k=>`<option>${k}`).join('')}</datalist></label><label>Quantity<input name="q" type="number" min="1" value="1"></label><label>Watts each<input name="w" type="number" min="1" required></label><label>Hours per day<input name="h" type="number" min="0" max="24" step=".5" value="4"></label><button class="b">Add appliance</button></form></div>
+<div class="card scroll"><table><tr><th>Name<th>Qty<th>Watts<th>Hours/day<th>kWh/day<th></tr>${apps.map((a,i)=>`<tr><td>${a.n.replace(/</g,'&lt;')}<td>${a.q}<td>${a.w}<td>${a.h}<td>${(a.q*a.w*a.h/1000).toFixed(2)}<td><button class="b g" onclick="del(${i})">Remove</button></tr>`).join('')||'<tr><td colspan=6>No appliances yet. Add one above.</tr>'}</table></div>`;
+/* USAGE */
+const cfg={day:[hourly(),[...Array(24)].map((_,i)=>i+'h'),'kWh',3,'Today by hour'],week:[series(7),['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],'kWh',1,'This week by day'],month:[series(30),[...Array(30)].map((_,i)=>i+1),'kWh',3,'This month by day']}[range];
+const sum=cfg[0].reduce((a,b)=>a+b,0);
+$('#usage').innerHTML=`<h2>Usage graphs</h2><div class="tabs">${['day','week','month'].map(r=>`<button class="b ${r==range?'':'g'}" onclick="range='${r}';render()">${{day:'Daily',week:'Weekly',month:'Monthly'}[r]}</button>`).join('')}</div>
+<div class="card"><h3>${cfg[4]}</h3>${bars(...cfg.slice(0,4))}<p class="mute">Total ${fmt(sum)} kWh · average ${fmt(sum/cfg[0].length)} kWh per bar · cost ${rs(bill(range=='month'?sum:range=='week'?sum*4.3:sum*30))} at the monthly rate</p></div>`;
+/* CONTROL */
+$('#appl').innerHTML=`<h2>Appliance control</h2><p class="mute">Switch a load on or off. Every change is saved in your usage history.</p>
+${apps.map((a,i)=>`<div class="card" style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap"><div><h3>${a.n.replace(/</g,'&lt;')} × ${a.q}</h3><span class="mute">${a.q*a.w} W · ${(dayKwh(a)||a.q*a.w*a.h/1000).toFixed(2)} kWh/day · ${tot?((dayKwh(a)/tot)*100).toFixed(0):0}% of today’s use</span></div><button class="sw ${a.on?'on':''}" role="switch" aria-checked="${a.on}" aria-label="${a.n} power" onclick="toggleApp(${i})"></button></div>`).join('')||'<div class="card">No appliances. Add some first.</div>'}
+<div class="card"><h3>Share of today’s use</h3>${bars(apps.map(dayKwh),apps.map(a=>a.n.slice(0,8)),'kWh',1)}</div>`;
+/* THEFT */
+const ML=man==null?null:(man-tot)/man*100;
+$('#theft').innerHTML=`<h2>Theft detection</h2>
+<div class="card" style="border-left:6px solid var(--warn)"><h3>Device not connected</h3><p>No smart meter device (ESP32 with energy sensor) is linked, so the supply reading cannot be read automatically. Choose one:</p>
+<ol><li><b>Enter the reading manually:</b> type the units shown on your main meter for today, below.</li><li><b>Connect the device:</b> the ESP32 sends the reading by itself and this check runs automatically. <button class="b g" disabled title="Available once the ESP32 device is added">Connect device (coming soon)</button></li></ol>
+<p class="mute">Until a device is connected, the 30-day graph and alert further down use simulated supply data for demonstration.</p></div>
+<div class="card"><h3>Manual check for today</h3><form onsubmit="event.preventDefault();man=+this.r.value||null;render()"><label>Main meter reading today (kWh)<input name="r" type="number" min="0" step="0.1" value="${man??''}" placeholder="e.g. ${(tot*1.15).toFixed(1)}"></label><button class="b">Check for theft</button><button type="button" class="b g" onclick="man=null;render()">Clear</button></form>
+<p class="mute">Your appliances use ${tot.toFixed(2)} kWh today. Enter what the main meter shows.</p>
+${ML==null?'':`<div class="card ${ML>8?'alert':'ok'}" style="margin:1rem 0 0"><h3>${ML>8?'Possible theft':'Looks normal'}</h3>Meter ${man} kWh, appliances ${tot.toFixed(2)} kWh. Unaccounted: <b>${(man-tot).toFixed(2)} kWh (${ML.toFixed(1)}%)</b>. Alert above 8%.</div>`}</div><div class="card ${T.flag?'alert':'ok'}"><h3>${T.flag?'Possible theft detected':'Normal'}</h3>Supply-side loss: <b>${T.loss.toFixed(1)}%</b> (alert above 8%). Latest day residual z-score: <b>${T.z.toFixed(1)}</b> (alert above 3).</div>
+<div class="card"><button class="b" onclick="bypass=!bypass;log(bypass?'Test: hidden 0.8 kW bypass load simulated':'Test: bypass simulation stopped');render()">${bypass?'Stop bypass simulation':'Simulate a bypass'}</button><p class="mute">The demo adds a 0.8 kW hidden load for the last 8 days, so you can see how the alert fires.</p></div>
+<div class="card"><h3>Supplied minus metered, last 30 days</h3>${bars(T.res.map(x=>Math.max(x,0)),T.res.map((_,i)=>i+1),'kWh',3)}</div>`;
+/* HISTORY */
+const H=series(14);
+$('#hist').innerHTML=`<h2>Usage history</h2><div class="card scroll"><h3>Last 14 days</h3><table><tr><th>Day<th>Units (kWh)<th>Cost</tr>${H.map((v,i)=>{const d=new Date(Date.now()-(13-i)*864e5);return`<tr><td>${d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}<td>${v.toFixed(2)}<td>${rs(bill(v*30)/30)}</tr>`}).reverse().join('')}</table></div>
+<div class="card scroll"><h3>Events</h3><table><tr><th>When<th>What</tr>${hist.map(h=>`<tr><td>${h.t}<td>${h.m}</tr>`).join('')||'<tr><td colspan=2>No events yet. Switch an appliance on or off to start.</tr>'}</table></div>`;
+/* REPORT */
+$('#report').innerHTML=`<h2>Electricity consumption report</h2><div class="grid"><div class="card"><div class="mute">Daily</div><div class="big">${fmt(tot)} kWh</div></div><div class="card"><div class="mute">Monthly</div><div class="big">${fmt(mo)} kWh</div></div><div class="card"><div class="mute">Monthly bill</div><div class="big">${rs(bill(mo))}</div></div><div class="card"><div class="mute">Theft status</div><div class="big">${T.flag?'Alert':'Clear'}</div></div></div>
+<div class="card scroll"><table><tr><th>Appliance<th>Status<th>kWh/month<th>Share<th>Cost share</tr>${apps.map(a=>{const k=dayKwh(a)*30;return`<tr><td>${a.n.replace(/</g,'&lt;')} × ${a.q}<td>${a.on?'On':'Off'}<td>${k.toFixed(1)}<td>${mo?(k/mo*100).toFixed(0):0}%<td>${rs(mo?bill(mo)*k/mo:0)}</tr>`}).join('')}</table>
+<p class="mute">Tariff used (sample, not an official rate): first 100 units ₹3, next 100 ₹5, next 300 ₹7, above that ₹9. Use Export → PDF on this page to save the report.</p></div>`;
+/* RAMANUJAN TOOLS */
+const autoW=Math.round(kw()*1000+(bypass?HID*1000:0)),W=mw==null?autoW:mw;
+const SP=splits(W,5),CY=cycles(supplied(30)).map(([q,r])=>[q,r]),top=CY.reduce((a,b)=>b[1]>a[1]?b:a);
+$('#ram').innerHTML=`<h2>Ramanujan tools</h2>
+<div class="card"><h3>1. Load splitter (integer partitions)</h3>
+<p class="mute">A meter only sees one number: total watts. A partition writes that total as a sum of parts. Here the parts are your appliances' watts, each used no more times than the quantity you entered. Any reading that no combination can make is unexplained power.</p>
+<form onsubmit="event.preventDefault();mw=+this.m.value||0;render()"><label>Meter reading now (W)<input name="m" type="number" min="0" value="${W}"></label><button class="b">Split this load</button><button type="button" class="b g" onclick="mw=null;render()">Use simulated reading (${autoW} W)</button></form>
+${SP.res.length?`<div class="card ok" style="margin-top:1rem"><h3>${SP.res.length}${SP.over?'+':''} way${SP.res.length>1?'s':''} to explain ${W} W (±5 W)</h3><ul>${SP.res.slice(0,6).map(r=>`<li>${pickTxt(SP.U,r.pick)} = <b>${r.sum} W</b></li>`).join('')}</ul></div>`:
+`<div class="card alert" style="margin-top:1rem"><h3>No combination of your appliances makes ${W} W</h3>${SP.best?`Closest is ${SP.best.sum} W (${pickTxt(SP.U,SP.best.pick)}). About <b>${Math.abs(W-SP.best.sum)} W</b> is unexplained and could be a hidden load.`:'Nothing is switched on.'}</div>`}
+<p class="mute">Try it: press “Simulate a bypass” on Theft alerts, then come back. The reading rises by ${HID*1000} W and no partition can explain it.</p></div>
+<div class="card"><h3>2. Cycle finder (Ramanujan sums)</h3>
+<p class="mute">The Ramanujan sum c<sub>q</sub>(n) = Σ cos(2πan/q) over a coprime to q is a pattern that repeats every q days. We compare the last 30 days of supplied energy with it for q = 2 to 14. A high score means the usage repeats every q days.</p>
+${bars(CY.map(x=>x[1]),CY.map(x=>x[0]+'d'),'',1)}
+<p><b>Strongest cycle: every ${top[0]} days</b> (score ${top[1].toFixed(2)})${top[0]==7?' — a weekly pattern. Weekends use more power.':''}</p>
+<p class="mute">Use for theft: a hidden load that runs on a fixed schedule creates its own repeating cycle. A sudden change in the strongest cycle is worth checking.</p></div>`;
+/* MATHS */
+const fact=n=>n<2?1:n*fact(n-1);let s=0;for(let k=0;k<3;k++)s+=fact(4*k)*(1103+26390*k)/(fact(k)**4*396**(4*k));const pi=1/(2*Math.SQRT2/9801*s);
+const dv=[...Array(1440)].map((_,i)=>i+1).filter(d=>1440%d==0);
+const [mu,sd]=stats(series(30));
+$('#maths').innerHTML=`<h2>Mathematics used</h2>
+<div class="card"><h3>In the meter logic</h3><ul><li>Power and energy: <code>kWh = (W × quantity × hours) ÷ 1000</code>. Today: ${fmt(tot)} kWh.</li><li>Slab billing: a sum of units × rate over each band, a piecewise linear function.</li><li>Mean and standard deviation of the 30-day usage: ${mu.toFixed(2)} ± ${sd.toFixed(2)} kWh.</li><li>Theft test: loss % = (supplied − metered) ÷ supplied × 100, plus a z-score <code>z = (x − μ) ÷ σ</code> on the daily residual.</li><li>Percent share per appliance, and a 30-day projection from the daily average.</li></ul></div>
+<div class="card"><h3>Ramanujan’s concepts used</h3>
+<p><b>1. Ramanujan’s series for 1/π (1914).</b> <code>1/π = (2√2/9801) Σ (4k)!(1103+26390k) / ((k!)⁴ 396^4k)</code>. Three terms give π ≈ <b>${pi.toFixed(14)}</b>. The meter uses π because the average of an AC sine wave is 2 × peak ÷ π: for a 230 V RMS supply the peak is ${(230*Math.SQRT2).toFixed(1)} V and the rectified average is ${(2*230*Math.SQRT2/pi).toFixed(1)} V.</p>
+<p><b>2. Highly composite numbers.</b> Ramanujan studied numbers with more divisors than any smaller number (720 and 1260 are examples). A day has 1440 minutes. 1440 is not one of them, but it has ${dv.length} divisors, so sampling every ${dv.slice(0,12).join(', ')}… minutes always divides the day into equal readings. The 24-hour bars on the usage graph use this.</p>
+<p class="mute">Honest note: these two ideas support waveform averaging and sampling intervals. Integer partitions and Ramanujan sums now run on the Ramanujan tools page. The billing and the loss % and z-score theft test still use arithmetic and statistics.</p></div>`;
+}
+render();
+</script>
+</body>
+</html>
